@@ -1,0 +1,4 @@
+fun calcular[x:int] -> int {
+    r:int <- x + * 2;
+    return r;
+}

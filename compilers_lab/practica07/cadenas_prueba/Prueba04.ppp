@@ -1,0 +1,9 @@
+fun ops[a:int, b:int] -> int {
+    c:int;
+    c <- a % 5;
+    d:int <- (a << 2) + (b >> 1);
+    if (c != d && (a <= b || a > 0)) {
+        return +d / 2;
+    }
+    return 0;
+}

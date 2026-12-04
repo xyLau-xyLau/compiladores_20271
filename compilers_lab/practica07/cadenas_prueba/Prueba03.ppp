@@ -1,0 +1,17 @@
+fun doble[n: int] -> int {
+    return n * 2;
+}
+
+fun suma[x: int, y: int] -> int {
+    return x + y;
+}
+
+fun main[] -> int {
+    if (#t)
+        if (#f)
+            print["rama interna"];
+        else
+            print["else del if interno"];
+    res: int <- suma[doble[4], doble[read[]]];
+    return res;
+}
