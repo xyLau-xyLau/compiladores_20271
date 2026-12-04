@@ -1,0 +1,28 @@
+/*/*sdsa/* test */*/sdsda*/
+
+// Comentario 
+
+fun doNothing[x:int, y:float] -> float {
+    r:int <- x * x;
+    s:float <- k;
+    return 1e5 + (r * s);
+}
+
+fun main[] -> int{
+    x:int <- 3;
+    z:float <- 1e5;
+    if (doNothing[x,z] >= 10000 || #f){
+        return 1;
+    } else {
+        print["cadena"];
+    }
+    return 0;
+}
+
+/*/*/* comentario
+a
+ni
+*/*****
+da
+*/do
+*/

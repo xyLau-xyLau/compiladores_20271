@@ -1,0 +1,10 @@
+fun /* nombre */ calc /* parametros */ [
+    /* p1 */ a /* dos puntos */ : /* tipo */ int,
+    b : float /* fin params */
+] /* flecha */ -> /* retorno */ float {
+    r /* decl */ : int /* asig */ <- /* izq */ a /* mul */ * /* der */ a;
+    s : float <- /* anidado /* interno */ */ (r + /* suma */ b)
+        // comentario de linea en medio de la expresion
+        * 2.5e-1;
+    return /* valor */ s;
+}

@@ -1,0 +1,7 @@
+fun main[] -> int {
+    x:int <- 5;
+    if x >= 3 {
+        print["bye"];
+    }
+    return 0;
+}

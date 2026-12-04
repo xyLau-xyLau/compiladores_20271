@@ -1,0 +1,11 @@
+fun operadores[] -> void {
+    x: int <- 1;
+    y: int <- 2;
+    x <- -y;
+    if (x < -y) {
+        x <- - -y;
+        x <- y +++ y;
+        x <- ++y + x--;
+        x <- --y - x++;
+    }
+}

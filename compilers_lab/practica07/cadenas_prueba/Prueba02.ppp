@@ -1,0 +1,15 @@
+fun loopTest[n:int] -> int {
+    i:int <- 0;
+    while (i < n && !#f) {
+        ++i;
+        if (i == 2) {
+            continue;
+        }
+        if (i == 5) {
+            break;
+        }
+        v:int <- read[];
+        i <-- v + i--;
+    }
+    return i;
+}
