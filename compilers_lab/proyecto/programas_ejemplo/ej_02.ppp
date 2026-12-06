@@ -1,0 +1,7 @@
+~ mascara ¬ 0x0F°
+$ valor ¬ -20°
+~ salida°
+salida ¬ valor : -1°
+¿ valor < mascara ? -> FIN°
+-> NO_EXISTE°
+FIN <-°
