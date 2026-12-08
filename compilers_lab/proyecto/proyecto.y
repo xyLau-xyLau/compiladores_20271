@@ -1,14 +1,19 @@
 %require "3.6"
+%defines
+%locations
+%define parse.error detailed
 
 %{
 #include <stdio.h>
 #include <stdlib.h>
 
 extern int yylex(void);
-extern int yylineno;
 extern char *yytext;
 extern FILE *yyin;
 extern int yylex_destroy(void);
+
+int errores_lexicos = 0;
+int errores_sintacticos = 0;
 
 void yyerror(const char *s);
 %}
@@ -51,24 +56,26 @@ void yyerror(const char *s);
 %left TOK_XOR
 %left TOK_AND
 %left TOK_PLUS TOK_MINUS
-%right UNARY
 
 %start program
 
 %%
 
 program
-    : decl_list command_list
+    : decl_list
+    | decl_list command_list
     ;
 
 decl_list
     : /* vacio */
     | decl_list decl
+    | decl_list error TOK_END_OF_SENTENCE { yyerrok; }
     ;
 
 command_list
-    : /* vacio */
+    : command
     | command_list command
+    | command_list error TOK_END_OF_SENTENCE { yyerrok; }
     ;
 
 type
@@ -79,12 +86,14 @@ type
 decl
     : type id TOK_ASSIGN aexp TOK_END_OF_SENTENCE
     | type id TOK_END_OF_SENTENCE
+    ;
 
 command
     : id TOK_LABEL_ASSIGN TOK_END_OF_SENTENCE
     | TOK_GOTO id TOK_END_OF_SENTENCE
     | TOK_COND_L cexp TOK_COND_R TOK_GOTO id TOK_END_OF_SENTENCE
     | id TOK_ASSIGN aexp TOK_END_OF_SENTENCE
+    ;
 
 cexp
     : aexp TOK_LE aexp
@@ -93,6 +102,7 @@ cexp
     | aexp TOK_GT aexp
     | aexp TOK_EQ aexp
     | aexp TOK_NEQ aexp
+    ;
 
 aexp
     : aexp TOK_OR aexp
@@ -103,25 +113,30 @@ aexp
     | TOK_DEL_L aexp TOK_DEL_R
     | num
     | id
+    ;
 
 num
     : TOK_MINUS TOK_NUM_LITERAL 
-        { free ($2); } %prec UNARY
+        { free ($2); }
     | TOK_NUM_LITERAL
         { free ($1); }
     | TOK_HEX_LITERAL
         { free ($1); }
+    ;
 
 id
     : TOK_IDENTIFIER
         { free ($1); }
+    ;
 
 
 %%
 
 void yyerror(const char *s) {
-    fprintf(stderr, "Error sintactico en linea %d (cerca de '%s'): %s\n",
-            yylineno, yytext, s);
+    errores_sintacticos++;
+    const char *near = (yytext && yytext[0] != '\0') ? yytext : "fin de archivo";
+    fprintf(stderr, "Error sintactico en linea %d, columna %d (cerca de '%s'): %s\n",
+            yylloc.first_line, yylloc.first_column, near, s);
 }
 
 int main(int argc, char **argv) {
@@ -141,9 +156,19 @@ int main(int argc, char **argv) {
     if (file) {
         fclose(file);
     }
-
-    if (status == 0) {
-        printf("Analisis sintactico exitoso.\n");
+    if (errores_lexicos > 0) {
+        fprintf(stderr, 
+                "Proceso de compilación abortado, se encontraron %d errores léxicos",
+                errores_lexicos);
+        return 1;
     }
-    return status;
+
+    if (status == 0 && errores_sintacticos == 0 ) {
+        printf("Analisis sintactico exitoso.\n");
+        return 0;
+    }
+
+    fprintf(stderr, "Analisis finalizado con %d error(es).\n",
+            errores_lexicos > 0 ? errores_lexicos : 1);
+    return 1;
 }
