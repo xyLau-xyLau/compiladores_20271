@@ -1,7 +1,13 @@
-~ mascara ¬ 0x0F°
-$ valor ¬ -20°
-~ salida°
-salida ¬ valor : -1°
-¿ valor < mascara ? -> FIN°
--> NO_EXISTE°
-FIN <-°
+[Archivo con Errores Léxicos:
+    Errores esperados:
+        - 2 Hexadecimales mal formados
+        - 1 Identificador no válido
+        - 1 Caracteres no válidos
+        - 1 Comentario abierto]
+
+~ a ¬ 0x °                  // Hexadecimal mal formado
+~ b ¬ 0x1G °                // Hexadecimal no válido(G)
+$ 3a ¬ 0 °                  // Id comienza con número
+~ i = 2 °                   // Caracter no válido(=)
+
+[ Esto es un Comentario que no cierra
