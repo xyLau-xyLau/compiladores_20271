@@ -1,5 +1,14 @@
-~ contador ¬ 0°
-$ delta ¬ -10°
-~ contador ¬ 5°
-$ resultado ¬ 5°
-contador ¬ total + 1°
+[
+    [MiniProyecto Final]
+    Programa válido
+    ]
+$ x ¬ -1 °                          // signed x = - 1;
+$ y ¬ 0x10 °                        // signed y = 0x10;
+~ dato ¬ 0x5A °                     // unsigned dato = 0x5A;
+~ inv ¬ dato | 0xFF °               // unsigned inv = dato XOR 0XxFF;
+~ a ¬ 10 °                          // unsigned a = 10;
+~ b ¬ 0X03 °                        // unsigned b = 0x03;
+~ r ¬ (a + 5) . b °               // unsigned r = (a + 5) AND b;
+¿x >= y? -> MAYOR_O_IGUAL °         // if x >= y goto MAYOR_O_IGUAL;
+x ¬ 0 °                             // x = 0;
+MAYOR_O_IGUAL <- °                  // MAYOR_O_IGUAL:

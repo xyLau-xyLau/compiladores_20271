@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "proyecto.tab.h"
+#define MAX_ID_LEN 63
 
 extern int errores_lexicos;
 
@@ -131,7 +132,14 @@ HEX         0[xX][0-9a-fA-F]+
                          fprintf(stderr, "Error lexico en linea %d: variables deben empezar con _ o letras ('%s')\n",
                                  yylineno, yytext);
                          return YYerror; }
-{ID}                   { yylval.idval = copy_lexeme(yytext, yyleng);
+
+{ID}                   { if(yyleng > MAX_ID_LEN) {
+                            errores_lexicos++;
+                            fprintf(stderr, "Error lexico en linea %d, columna %d: identificador excede %d caracteres\n",
+                                    yylineno, tok_col, MAX_ID_LEN);
+                            return YYerror;
+                         }
+                         yylval.idval = copy_lexeme(yytext, yyleng);
                          return TOK_IDENTIFIER; }
 
 <<EOF>>                { return YYEOF; }

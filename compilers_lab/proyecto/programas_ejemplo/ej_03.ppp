@@ -1,6 +1,16 @@
-$a ¬ 0x1G °
-$b ¬ + 5 °
-$c ¬ 10 °
-c ¬ (c + ) °
-$d ¬ 1 °
-c ¬ c + 1 °
+[Archivo con errores sintácticos
+    Errores esperados:
+        - 1 Declaración despues de comando
+        - 2 Falta de paréntesis
+        - 1 Paréntesis sin expresión
+        - 1 Falta de símbolo de cierre en condicional]
+
+$ a ¬ 1 °
+$ b ¬ 2 °
+a ¬ 10 °
+$ c ¬ 3 °             // Declaracion signed tras comando
+a ¬ (a + b °          // Falta ')' antes de '°'
+a ¬ a + b) °          // ')' sin '(' de apertura
+a ¬ () °              // Parentesis vacios
+¿ a < b -> fin °      // Falta '?' de cierre en condicion
+fin <- °              

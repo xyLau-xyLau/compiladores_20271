@@ -1,0 +1,198 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Lachaise Assignment
+% LaTeX Template
+% Version 1.0 (26/6/2018)
+%
+% This template originates from:
+% http://www.LaTeXTemplates.com
+%
+% Authors:
+% Marion Lachaise & François Févotte
+% Vel (vel@LaTeXTemplates.com)
+%
+% License:
+% CC BY-NC-SA 3.0 (http://creativecommons.org/licenses/by-nc-sa/3.0/)
+% 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%----------------------------------------------------------------------------------------
+%	PACKAGES AND OTHER DOCUMENT CONFIGURATIONS
+%----------------------------------------------------------------------------------------
+
+\documentclass{article}
+
+\input{/home/xylau/Downloads/edu/latex_templates/lachaise_assignment/structure.tex} % Include the file specifying the document structure and custom commands
+
+
+%----------------------------------------------------------------------------------------
+%	ASSIGNMENT INFORMATION
+%----------------------------------------------------------------------------------------
+
+\title{Compiladores\\Miniproyecto Final: Reporte} % Title of the assignment
+
+\author{Ernesto Cárdenas Torres\\ \texttt{xylau@ciencias.unam.mx}} % Author name and email address
+
+\date{\today} % University, school and/or department name(s) and a date
+
+%----------------------------------------------------------------------------------------
+
+\begin{document}
+
+\maketitle % Print the title
+\newpage
+%----------------------------------------------------------------------------------------
+%	INTRODUCTION
+%----------------------------------------------------------------------------------------
+\section{Justificación de decisiones de diseño}
+
+\begin{itemize}
+    \item \textbf{Análisis Léxico}. 
+    \begin{itemize}
+        \item Dado que cambio la sintaxis de algunos operadores y palabras clave, cada uno genera un token único en esta etapa, esto es solo por facilidad de lectura. En etapas posteriores unifico los operadores en binarios y relacionales.
+        \item Las literales numéricas envían su token y la cadena capturada por la regex. Es el analizador semántico quien verifica rangos y toma en cuenta los signos negativos.
+        \item Se implementa la recuperación de errores sugerida en el cuaderno de trabajo. Si se encuentra un error se continúa leyendo código pero sin generar ensamblador. De esta manera el reporte de errores es más completo.
+    \end{itemize}
+
+    \item \textbf{Análisis Sintáctico}. 
+    \begin{itemize}
+        \item Se construye la gramática de tal manera que los programas deban comenzar con un bloque de declaraciones antes de comenzar a escribir comandos(sentencias).
+        Ambas secciones pueden ser vacías. En cuyo caso se genera un archivo con ensamblador que incluye únicamente los encabezados \textit{ORG}.
+        \item Se permite declarar variable e inicializarla o solo declararla. Esto por conveniencia, en caso de querer tener una variable disponible para almacenar valores.
+        \item El \textit{goto} condicional maneja una regla que solo permite comparar expresiones 
+        aritméticas. Esto más que nada para evitar ambigüedad y mantener lo más simple la gramática.
+    \end{itemize}
+
+    \item \textbf{Análisis Semántico}. 
+    \begin{itemize}
+        \item Respecto al flujo de trabajo, se separa en múltiples etapas el proceso de análisis. Primero se genera un árbol de sintaxis abstracta mediante las acciones del parser de bison. 
+        Posteriormente se recorre el ASA para llenar la tabla de símbolos y por último se efectúa el checado e inferencia de tipos y se anotan los tipos en los nodos del ASA. Decidí separar los módulos
+        para reducir el acoplamiento y así poder modificarlos sin tanto problema.
+        \item El árbol de sintaxis abstracta guarda en los nodos la información básica como tipo de operación, etc. Además permite anotaciones de tipo y orden respecto a la tabla de símbolos.
+        \item La tabla de símbolos es una lista ligada y guarda tanto variables como etiquetas. Mantiene una variable para indicar si ya está inicializado el identificador. Se añade también una variable para indicar el orden de la declaración
+        y así detectar la referencia de una variable cuando se inicializa, ej. $s\;x = x + 1$.
+        \item El checado de tipos se apoya de las matrices de inferencia y asignación descritas en el cuaderno de trabajo para verificar que no haya asignaciones prohibidas.
+        Se maneja un par de tipos adicionales, siendo estos \textit{BOTH} y \textit{Error}, el tipo both permite etiquetar de manera temporal un
+        número y el tipo error ayuda con el manejo de errores, para no propagar los mensajes.
+    \end{itemize}
+    \item \textbf{Generación de Código de Tres Direcciones}.
+    \begin{itemize}
+        \item Las instrucciones se van guardando en una lista ligada para pasarla al módulo de generación de código ensamblador \textit{Motorola 68HC11}.
+        \item El código de tres direcciones se encuentra anotado para concluir el backend del compilador y se guarda en un archivo con terminación \textit{.tac}.
+    \end{itemize}
+
+    \item \textbf{Generación de Código Ensamblador Motorola 68HC11}.
+    \begin{itemize}
+        \item Ya con el código en tres direcciones anotado solo hacemos la conversión de instrucciones. Leemos primero el TAC para construir la sección de declaración de variables \textit{ORG \$0000} y volvemos 
+        a recorrer la lista de instrucciones para construir la sección de comandos(\textit{ORG\$C000}).
+    \end{itemize}
+
+\end{itemize}
+
+\section{Evidencia de funcionamiento}
+
+\begin{itemize}
+    \item Programa válido.
+    
+    \begin{itemize}
+        \item Código origen(ej\_01.ppp)
+            \begin{figure}[H]
+                \centering
+                \includegraphics[width=0.8\linewidth]{img/programa_valido.png}
+            \end{figure}
+
+        \item Ejecución
+            \begin{figure}[H]
+                \centering
+                \includegraphics[width=0.85\linewidth]{img/ejecucion.png}
+            \end{figure}  
+\newpage
+        \item TAC
+            \begin{figure}[H]
+                \centering
+                \includegraphics[width=0.8\linewidth]{img/tac.png}
+            \end{figure}            
+        \item Ensamblador 
+            \begin{figure}[H]
+                \centering
+                \includegraphics[width=0.7\linewidth]{img/asm.png}
+            \end{figure}
+    \end{itemize}
+    \item Programa con errores léxicos
+    \begin{itemize}
+        \item Código
+            \begin{figure}[H]
+                \centering
+                \includegraphics[width=0.85\linewidth]{img/errores_lexicos_codigo.png}
+            \end{figure}
+        \item Ejecución
+            \begin{figure}[H]
+                \centering
+                \includegraphics[width=0.9\linewidth]{img/errores_lexicos_ej.png}
+            \end{figure}
+    \end{itemize}
+\newpage
+    \item Programa con errores sintácticos
+    \begin{itemize}
+        \item Código
+            \begin{figure}[H]
+                \centering
+                \includegraphics[width=0.9\linewidth]{img/errores_sintacticos_codigo.png}
+            \end{figure}
+        \item Ejecución
+            \begin{figure}[H]
+                \centering
+                \includegraphics[width=0.9\linewidth]{img/errores_sintacticos_ej.png}
+            \end{figure}
+    \end{itemize}
+\newpage
+    \item Programa con errores semánticos
+    \begin{itemize}
+        \item Código
+            \begin{figure}[H]
+                \centering
+                \includegraphics[width=0.9\linewidth]{img/errores_semanticos_codigo.png}
+            \end{figure}
+        \item Ejecución
+            \begin{figure}[H]
+                \centering
+                \includegraphics[width=0.9\linewidth]{img/errores_semanticos_ej.png}
+            \end{figure}
+    \end{itemize}
+
+\end{itemize}
+
+
+
+
+%-------------------------------------------------------------------------------
+
+\section{Apéndice}
+
+\begin{itemize}
+    \item \textbf{Correspondencia de símbolos}
+    
+        \begin{table}[H]
+        \centering
+        \begin{tabular}{|l|l|l|}
+            \hline
+            Elemento del lenguaje &Símbolo elegido &Ejemplo\\
+            \hline
+            Keyword para número signed de 8 bits &$\$$ &$\$ x \; \lnot -3 \degree $\\
+            Keyword para número unsigned de 8 bits &$\sim$ &$\sim y \; \lnot \; 4 \degree$\\
+            Operador de asignación &$\lnot$ & $x \; \lnot \; y$\\
+            Operador AND &$.$ &$x\;.\;y$\\
+            Operador OR &$:$ &$x:y$\\
+            Operador XOR &$|$ &$x\;|\;y$\\
+            Delimitador de fin de sentencia &$\degree$ &$\$ x \; \lnot -3 \degree $\\
+            Comentario de línea &$\backslash\backslash$ &$\backslash\backslash comment$\\
+            Comentario de bloque &$[ \dots]$ &$[ \dots]$\\
+            Formato de definición de etiqueta & $Label <-$ &$L1 <- \degree$\\
+            Formato de goto &$-> Label$ &$-> L1$\\
+            Formato de goto condicional &¿ $cond$ ? $ -> Label$ &¿ $x < y$ ? $ -> L1$\\
+            Delimitador de agrupación &$( ...)$ & $(x\;.\;y)$\\
+            \hline
+        \end{tabular}
+    \end{table}
+\end{itemize}
+
+\end{document}

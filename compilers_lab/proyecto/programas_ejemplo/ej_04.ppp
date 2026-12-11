@@ -1,0 +1,26 @@
+[Archivo con Errores Léxicos:
+    Errores esperados:
+        - 2 Literal fuera de rango
+        - 1 Literal declarada previamente
+        - 1 Asignación a variable no declarada
+        - 1 Etiqueta declarada previamente
+        - 1 Asignación de etiqueta a identificador de variable
+        - 1 Error de tipos en condicional
+        - 1 Error de tipos en aritmética
+        - 1 Error de tipos en asignación
+        - 1 Etiqueta no asignada usada en Goto Directo]
+
+
+$ a ¬ -129 °                        // Fuera de [-128, 127]
+~ b ¬ 0x100 °                       // Fuera de [0, 255]
+$ a ¬ 2 °                           // Variable declarada previamente
+$ signed ¬ 0 °
+~ unsigned ¬ 1 °
+c ¬ 2 °                             // Asignación a variable no declarada
+INICIO <- °
+INICIO <- °                         // Etiqueta asignada previamente
+a <- °                              // Asignación de etiqueta con un identificador usado en variable
+¿ signed == unsigned ? -> INICIO °  // Error de tipos en condicional 
+unsigned ¬ signed + unsigned °      // Error de tipos diferentes en suma
+unsigned ¬ signed . signed °        // Error de tipo en asignación
+-> FINAL °                          // Etiqueta no asignada

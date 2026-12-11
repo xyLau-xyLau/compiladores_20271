@@ -3,9 +3,17 @@
 %locations
 %define parse.error detailed
 
+%code requires {
+    #include "ast.h"
+}
+
 %{
 #include <stdio.h>
 #include <stdlib.h>
+#include "symtab.h"
+#include "semantic.h"
+#include "tac.h"
+#include "codegen.h"
 
 extern int yylex(void);
 extern char *yytext;
@@ -15,6 +23,8 @@ extern int yylex_destroy(void);
 int errores_lexicos = 0;
 int errores_sintacticos = 0;
 
+static AstNode *ast_root = NULL;
+
 void yyerror(const char *s);
 %}
 
@@ -22,16 +32,18 @@ void yyerror(const char *s);
     char *numval;
     char *hexval;
     char *idval;
+    DataType dtype;
+    AstNode *node;
 }
 
 /* Palabras reservadas */
 %token TOK_KW_SIGNED TOK_KW_UNSIGNED
-%token TOK_GOTO 
+%token TOK_GOTO
 
 /* Operadores */
 %token TOK_AND TOK_OR TOK_XOR
 %token TOK_ASSIGN TOK_LABEL_ASSIGN
-%token TOK_LE TOK_GE 
+%token TOK_LE TOK_GE
 %token TOK_LT TOK_GT
 %token TOK_EQ TOK_NEQ
 %token TOK_PLUS TOK_MINUS
@@ -41,15 +53,19 @@ void yyerror(const char *s);
 %token TOK_END_OF_SENTENCE
 %token TOK_COND_L TOK_COND_R
 
-/* Literales e identificadores con valor semantico */
+/* Literales e identificadores */
 %token <numval> TOK_NUM_LITERAL
 %token <hexval> TOK_HEX_LITERAL
-%token <idval> TOK_IDENTIFIER
+%token <idval>  TOK_IDENTIFIER
 
-/* Libera memoria automaticamente al abortar por error lexico o sintactico */
-%destructor { free($$); } TOK_NUM_LITERAL TOK_HEX_LITERAL TOK_IDENTIFIER
+/* Tipos semanticos de no terminales */
+%type <dtype> type
+%type <idval> id
+%type <node>  decl_list command_list decl command cexp aexp num
 
-
+/* Liberacion automatica en caso de error lexico o sintactico */
+%destructor { free($$); }     TOK_NUM_LITERAL TOK_HEX_LITERAL TOK_IDENTIFIER id
+%destructor { ast_free($$); } decl_list command_list decl command cexp aexp num
 
 /* Precedencia y asociatividad de operadores (de menor a mayor) */
 %left TOK_OR
@@ -63,72 +79,122 @@ void yyerror(const char *s);
 
 program
     : decl_list
+        { ast_root = ast_new_program($1, NULL); }
     | decl_list command_list
+        { ast_root = ast_new_program($1, $2); }
     ;
 
 decl_list
     : /* vacio */
+        { $$ = NULL; }
     | decl_list decl
-    | decl_list error TOK_END_OF_SENTENCE { yyerrok; }
+        { $$ = ast_append($1, $2); }
+    | decl_list error TOK_END_OF_SENTENCE
+        { yyerrok; $$ = $1; }
     ;
 
 command_list
     : command
+        { $$ = $1; }
     | command_list command
-    | command_list error TOK_END_OF_SENTENCE { yyerrok; }
+        { $$ = ast_append($1, $2); }
+    | command_list error TOK_END_OF_SENTENCE
+        { yyerrok; $$ = $1; }
     ;
 
 type
-    : TOK_KW_SIGNED
-    | TOK_KW_UNSIGNED
+    : TOK_KW_SIGNED   { $$ = TYPE_SIGNED; }
+    | TOK_KW_UNSIGNED { $$ = TYPE_UNSIGNED; }
     ;
 
 decl
     : type id TOK_ASSIGN aexp TOK_END_OF_SENTENCE
+        {
+            $$ = ast_new_decl($2, $1, $4,
+                              @2.first_line, @2.first_column,
+                              @3.first_line, @3.first_column);
+            free($2);
+        }
     | type id TOK_END_OF_SENTENCE
+        {
+            $$ = ast_new_decl($2, $1, NULL,
+                              @2.first_line, @2.first_column, 0, 0);
+            free($2);
+        }
     ;
 
 command
     : id TOK_LABEL_ASSIGN TOK_END_OF_SENTENCE
+        {
+            $$ = ast_new_label_def($1, @1.first_line, @1.first_column);
+            free($1);
+        }
     | TOK_GOTO id TOK_END_OF_SENTENCE
+        {
+            $$ = ast_new_goto($2, @2.first_line, @2.first_column);
+            free($2);
+        }
     | TOK_COND_L cexp TOK_COND_R TOK_GOTO id TOK_END_OF_SENTENCE
+        {
+            $$ = ast_new_if_goto($2, $5,
+                                 @1.first_line, @1.first_column,
+                                 @5.first_line, @5.first_column);
+            free($5);
+        }
     | id TOK_ASSIGN aexp TOK_END_OF_SENTENCE
+        {
+            $$ = ast_new_assign($1, $3,
+                                @1.first_line, @1.first_column,
+                                @2.first_line, @2.first_column);
+            free($1);
+        }
     ;
 
 cexp
-    : aexp TOK_LE aexp
-    | aexp TOK_GE aexp
-    | aexp TOK_LT aexp
-    | aexp TOK_GT aexp
-    | aexp TOK_EQ aexp
-    | aexp TOK_NEQ aexp
+    : aexp TOK_LE  aexp { $$ = ast_new_relop(REL_LE,  $1, $3, @2.first_line, @2.first_column); }
+    | aexp TOK_GE  aexp { $$ = ast_new_relop(REL_GE,  $1, $3, @2.first_line, @2.first_column); }
+    | aexp TOK_LT  aexp { $$ = ast_new_relop(REL_LT,  $1, $3, @2.first_line, @2.first_column); }
+    | aexp TOK_GT  aexp { $$ = ast_new_relop(REL_GT,  $1, $3, @2.first_line, @2.first_column); }
+    | aexp TOK_EQ  aexp { $$ = ast_new_relop(REL_EQ,  $1, $3, @2.first_line, @2.first_column); }
+    | aexp TOK_NEQ aexp { $$ = ast_new_relop(REL_NEQ, $1, $3, @2.first_line, @2.first_column); }
     ;
 
 aexp
-    : aexp TOK_OR aexp
-    | aexp TOK_XOR aexp
-    | aexp TOK_AND aexp
-    | aexp TOK_PLUS aexp
-    | aexp TOK_MINUS aexp
-    | TOK_DEL_L aexp TOK_DEL_R
-    | num
+    : aexp TOK_OR    aexp { $$ = ast_new_binop(BIN_OR,  $1, $3, @2.first_line, @2.first_column); }
+    | aexp TOK_XOR   aexp { $$ = ast_new_binop(BIN_XOR, $1, $3, @2.first_line, @2.first_column); }
+    | aexp TOK_AND   aexp { $$ = ast_new_binop(BIN_AND, $1, $3, @2.first_line, @2.first_column); }
+    | aexp TOK_PLUS  aexp { $$ = ast_new_binop(BIN_ADD, $1, $3, @2.first_line, @2.first_column); }
+    | aexp TOK_MINUS aexp { $$ = ast_new_binop(BIN_SUB, $1, $3, @2.first_line, @2.first_column); }
+    | TOK_DEL_L aexp TOK_DEL_R { $$ = $2; }
+    | num                 { $$ = $1; }
     | id
+        {
+            $$ = ast_new_var($1, @1.first_line, @1.first_column);
+            free($1);
+        }
     ;
 
 num
-    : TOK_MINUS TOK_NUM_LITERAL 
-        { free ($2); }
+    : TOK_MINUS TOK_NUM_LITERAL
+        {
+            $$ = ast_new_num($2, 10, 1, @1.first_line, @1.first_column);
+            free($2);
+        }
     | TOK_NUM_LITERAL
-        { free ($1); }
+        {
+            $$ = ast_new_num($1, 10, 0, @1.first_line, @1.first_column);
+            free($1);
+        }
     | TOK_HEX_LITERAL
-        { free ($1); }
+        {
+            $$ = ast_new_num($1, 16, 0, @1.first_line, @1.first_column);
+            free($1);
+        }
     ;
 
 id
-    : TOK_IDENTIFIER
-        { free ($1); }
+    : TOK_IDENTIFIER { $$ = $1; }
     ;
-
 
 %%
 
@@ -144,31 +210,74 @@ int main(int argc, char **argv) {
     if (argc > 1) {
         file = fopen(argv[1], "r");
         if (!file) {
-            perror("No se pudo abrir el archivo");
+            perror("No se pudo abrir el archivo de entrada");
             return 1;
         }
         yyin = file;
     }
 
+    /* Fase 0: Lexico + Sintactico -> construye AST */
     int status = yyparse();
     yylex_destroy();
+    if (file) fclose(file);
 
-    if (file) {
-        fclose(file);
-    }
-    if (errores_lexicos > 0) {
-        fprintf(stderr, 
-                "Proceso de compilación abortado, se encontraron %d errores léxicos",
-                errores_lexicos);
+    if (errores_lexicos > 0 || errores_sintacticos > 0 || status != 0) {
+        fprintf(stderr,
+                "Compilacion abortada: %d error(es) lexico(s), %d sintactico(s).\n",
+                errores_lexicos, errores_sintacticos);
+        ast_free(ast_root);
         return 1;
     }
 
-    if (status == 0 && errores_sintacticos == 0 ) {
-        printf("Analisis sintactico exitoso.\n");
-        return 0;
+    /* Fase 1: Llenado de Tabla de Simbolos */
+    symtab_build(ast_root);
+
+    /* Fase 2: Validacion e inferencia de tipos */
+    semantic_check(ast_root);
+
+    if (errores_semanticos > 0) {
+        fprintf(stderr,
+                "Compilacion abortada: %d error(es) semantico(s).\n",
+                errores_semanticos);
+        ast_free(ast_root);
+        ts_free();
+        return 1;
     }
 
-    fprintf(stderr, "Analisis finalizado con %d error(es).\n",
-            errores_lexicos > 0 ? errores_lexicos : 1);
-    return 1;
+    /* Fase 3: Generacion de TAC y escritura en salida.tac */
+    tac_build(ast_root);
+    ts_print(stdout);
+
+    const char *asm_path = (argc > 2) ? argv[2] : "salida.asm";
+    const char *tac_path = (argc > 3) ? argv[3] : "salida.tac";
+
+    FILE *tac_out = fopen(tac_path, "w");
+    if (!tac_out) {
+        perror("No se pudo crear archivo .tac");
+        tac_free();
+        ts_free();
+        ast_free(ast_root);
+        return 1;
+    }
+    tac_print(tac_out);
+    fclose(tac_out);
+
+    /* Fase 4: Generacion de ensamblador Motorola 68HC11 en salida.asm */
+    FILE *asm_out = fopen(asm_path, "w");
+    if (!asm_out) {
+        perror("No se pudo crear archivo .asm");
+        tac_free();
+        ts_free();
+        ast_free(ast_root);
+        return 1;
+    }
+    asm68hc11_generate(tac_head_get(), asm_out);
+    fclose(asm_out);
+
+    printf("Compilacion exitosa.\n  TAC: %s\n  ASM: %s\n", tac_path, asm_path);
+
+    tac_free();
+    ts_free();
+    ast_free(ast_root);
+    return 0;
 }
